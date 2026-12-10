@@ -199,3 +199,78 @@ test('cycling with a saved order that has no usable layout left starts over inst
   const gone: LastRun = { ...stale, order: ['disabled.layout'] }
   assert.ok(planRun({ text: 'sghl', layouts: three, remembered: {}, last: gone, now: 1000 }).pick)
 })
+
+test('target order: remembered, then recent, then the rest, without duplicates or stale ids', () => {
+  assert.deepEqual(targetOrder('a', ['a', 'b', 'c', 'd'], 'c', ['d', 'c', 'gone']), ['c', 'd', 'b'])
+  assert.deepEqual(targetOrder('a', ['a', 'b', 'c', 'd'], undefined, ['d']), ['d', 'b', 'c'])
+  assert.deepEqual(targetOrder('a', ['a', 'b', 'c'], 'a', ['a']), ['b', 'c'])
+})
+
+test('Fix It asks for the picker only with 3+ layouts and no remembered target', () => {
+  const plan = (layouts: LayoutMaps[], remembered: Record<string, string>) =>
+    planRun({ text: 'sghl', layouts, activeId: abc.id, remembered, last: null, now: 0 }).needsPicker
+  assert.equal(plan([abc, persian], {}), false)
+  assert.equal(plan([abc, persian, russian], {}), true)
+  assert.equal(plan([abc, persian, russian], { [abc.id]: russian.id }), false)
+  assert.equal(plan([abc, persian, russian], { [abc.id]: 'disabled.layout' }), true)
+})
+
+test('Fix It never asks for the picker while cycling', () => {
+  const three: LayoutMaps[] = [abc, persian, russian]
+  const last: LastRun = {
+    input: 'sghl',
+    output: 'سلام',
+    sourceId: abc.id,
+    targetId: persian.id,
+    order: [persian.id, russian.id],
+    at: 0,
+  }
+  const plan = planRun({ text: 'sghl', layouts: three, activeId: abc.id, remembered: {}, last, now: 1000 })
+  assert.equal(plan.needsPicker, false)
+  assert.equal(plan.pick?.id, russian.id)
+})
+
+test('no picker when only one layout would change the text', () => {
+  const us = layout('US') // types the same letters as ABC
+  const plan = planRun({
+    text: 'sghl',
+    layouts: [abc, persian, us],
+    activeId: abc.id,
+    remembered: {},
+    last: null,
+    now: 0,
+  })
+  assert.equal(plan.needsPicker, false)
+  assert.deepEqual(plan.pick, { id: persian.id, result: 'سلام' })
+})
+
+test('a correction only breaks ties, never overrides text one layout alone can type', () => {
+  const layouts: LayoutMaps[] = [abc, persian, arabic]
+  const corrections = { [persian.id]: arabic.id }
+  // Letters both layouts type: detection says Persian, the correction makes it Arabic.
+  assert.equal(detectSource('سلام', layouts, persian.id), persian.id)
+  assert.equal(detectSource('سلام', layouts, persian.id, corrections), arabic.id)
+  // Persian-only letters: still Persian, whatever the correction says.
+  assert.equal(detectSource('گچپژ', layouts, persian.id, corrections), persian.id)
+  // A correction to a layout that is not enabled is ignored.
+  assert.equal(detectSource('سلام', [abc, persian], persian.id, corrections), persian.id)
+})
+
+test('Fix It applies a corrected detection and reports both ids', () => {
+  const ukrainian = layout('Ukrainian-PC')
+  const layouts: LayoutMaps[] = [abc, russian, ukrainian]
+  // Letters both Cyrillic layouts type: the active layout decides, then the user's correction applies.
+  const plan = planRun({
+    text: 'дом',
+    layouts,
+    activeId: ukrainian.id,
+    remembered: { [russian.id]: abc.id },
+    aliases: { [ukrainian.id]: russian.id },
+    last: null,
+    now: 0,
+  })
+  assert.equal(plan.detectedId, ukrainian.id)
+  assert.equal(plan.sourceId, russian.id)
+  assert.equal(plan.needsPicker, false)
+  assert.equal(plan.pick?.id, abc.id)
+})

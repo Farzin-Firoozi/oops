@@ -46,11 +46,21 @@ Each phase works on its own and ends with one commit pushed to `main`.
 - **Done when** tests, typecheck and lint pass, the subtitle updates after a run, and it still works in Raycast
   with 2 layouts.
 
-## Phase 3: "Fix It As…" picker
+## Phase 3: "Fix It as" picker (done)
 
-- List command: one row per enabled layout with the converted text as a live preview, recent targets first.
-- Enter: copy, switch, remember as the target for this source. ⌘C: copy only.
-- Fix It opens the picker when it does not know the target yet (3+ layouts, no remembered target for the source).
+- List command "Fix It as" (Raycast title case): same input as Fix It (Text argument, selection, clipboard).
+- One row per enabled layout: the converted text as the title, the layout name as the subtitle; rows that would not
+  change the text are hidden. Order: last-used target for this source, then recent targets, then the rest.
+  The search box filters by layout name.
+- Enter: close Raycast first (so macOS applies the layout to your app, not Raycast), then copy, switch, remember as
+  the target for this source. ⌘C: copy only. ⌘T "Typed in…": override the detected source layout when detection
+  guessed wrong. The correction is remembered as a tie-breaker: when both layouts fit the text equally well, Fix It
+  picks the corrected one. Text that only one layout can type is never redirected. Picking the detected layout again
+  clears the correction.
+- Fix It opens the picker, passing the text and the source it detected, when it does not know the target yet: no
+  remembered target for the source, at least two layouts would change the text, and not cycling.
+- Known limit: a conversion made in the picker does not update Fix It's subtitle (Raycast only lets a command update
+  its own subtitle).
 - **Done when** a target picked in the list is used by Fix It next time.
 
 ## Phase 4: polish

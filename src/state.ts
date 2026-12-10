@@ -27,3 +27,30 @@ export async function rememberTarget(sourceId: string, targetId: string): Promis
 
 export const loadLastRun = () => readJSON<LastRun | null>(LAST_RUN_KEY, null)
 export const saveLastRun = (run: LastRun) => LocalStorage.setItem(LAST_RUN_KEY, JSON.stringify(run))
+
+const ALIASES_KEY = 'sourceAliases'
+
+/** Detected layout id -> the layout the user said the text was really typed in. */
+export const loadAliases = () => readJSON<Record<string, string>>(ALIASES_KEY, {})
+
+/** Records a correction of detection, or clears it when the user confirms what detection said. */
+export async function setAlias(detectedId: string, actualId: string): Promise<void> {
+  const aliases = await loadAliases()
+  if (detectedId === actualId) delete aliases[detectedId]
+  else aliases[detectedId] = actualId
+  await LocalStorage.setItem(ALIASES_KEY, JSON.stringify(aliases))
+}
+
+const RECENT_KEY = 'recentTargets'
+const RECENT_MAX = 10
+
+/** Target layout ids, most recently used first. */
+export const loadRecent = () => readJSON<string[]>(RECENT_KEY, [])
+
+export async function pushRecent(targetId: string): Promise<void> {
+  const recent = await loadRecent()
+  await LocalStorage.setItem(
+    RECENT_KEY,
+    JSON.stringify([targetId, ...recent.filter((id) => id !== targetId)].slice(0, RECENT_MAX)),
+  )
+}

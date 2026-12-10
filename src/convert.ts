@@ -28,8 +28,17 @@ function typeable(map: KeyMap): Set<string> {
  * Decides which layout the text was typed in. A layout scores first by how many of the text's characters
  * it can type at all, then by how many of them only it can type (Persian ی versus Arabic ي, for example).
  * Digits stay as typed, so they say nothing. Remaining ties go to the active layout, then to the first one.
+ *
+ * `corrections` (detected id -> the layout the user said it really was) only break ties: when the layout that would
+ * win a tie has a correction that fits the text just as well, the correction wins. Text only one layout can type is
+ * never redirected.
  */
-export function detectSource(text: string, layouts: LayoutMaps[], activeId?: string): string {
+export function detectSource(
+  text: string,
+  layouts: LayoutMaps[],
+  activeId?: string,
+  corrections: Record<string, string> = {},
+): string {
   const sets = layouts.map(({ map }) => typeable(map))
   const chars = Array.from(text).filter((ch) => !isDigit(ch) && !/\s/u.test(ch))
   const scores = sets.map((set, i) => {
@@ -40,7 +49,9 @@ export function detectSource(text: string, layouts: LayoutMaps[], activeId?: str
   const better = (a: readonly number[], b: readonly number[]) => a[0] - b[0] || a[1] - b[1]
   const best = scores.reduce((max, score) => (better(score, max) > 0 ? score : max))
   const tied = layouts.filter((_, i) => better(scores[i], best) === 0)
-  return (tied.find((l) => l.id === activeId) ?? tied[0]).id
+  const winner = (tied.find((l) => l.id === activeId) ?? tied[0]).id
+  const corrected = corrections[winner]
+  return corrected && tied.some((l) => l.id === corrected) ? corrected : winner
 }
 
 /**
@@ -73,12 +84,19 @@ export function convert(text: string, from: KeyMap, to: KeyMap): string {
   return result
 }
 
-/** Targets in preference order: the remembered one first, then the rest in system order. */
-export function targetOrder(sourceId: string, layoutIds: string[], rememberedId?: string): string[] {
+/**
+ * Targets in preference order: the remembered one first, then recently used targets (most recent first), then the
+ * rest in system order. The source and layouts no longer enabled are left out.
+ */
+export function targetOrder(
+  sourceId: string,
+  layoutIds: string[],
+  rememberedId?: string,
+  recent: string[] = [],
+): string[] {
   const others = layoutIds.filter((id) => id !== sourceId)
-  return rememberedId && others.includes(rememberedId)
-    ? [rememberedId, ...others.filter((id) => id !== rememberedId)]
-    : others
+  const preferred = [rememberedId, ...recent].filter((id): id is string => !!id && others.includes(id))
+  return [...new Set([...preferred, ...others])]
 }
 
 /**
@@ -115,17 +133,28 @@ export type LastRun = {
   at: number
 }
 
-export type RunPlan = { input: string; sourceId: string; order: string[]; pick?: { id: string; result: string } }
+export type RunPlan = {
+  input: string
+  /** What detection said, before any correction the user made. */
+  detectedId: string
+  sourceId: string
+  order: string[]
+  pick?: { id: string; result: string }
+  /** No target remembered for this source and at least two layouts would change the text: let the user pick. */
+  needsPicker: boolean
+}
 
 export function planRun(opts: {
   text: string
   layouts: LayoutMaps[]
   activeId?: string
   remembered: Record<string, string>
+  recent?: string[]
+  aliases?: Record<string, string>
   last: LastRun | null
   now: number
 }): RunPlan {
-  const { text, layouts, activeId, remembered, last, now } = opts
+  const { text, layouts, activeId, remembered, recent = [], aliases = {}, last, now } = opts
   const ids = layouts.map((l) => l.id)
   const mapOf = (id: string) => layouts.find((l) => l.id === id)!.map
 
@@ -140,14 +169,13 @@ export function planRun(opts: {
     cycleOrder.length > 0
 
   const input = cycling ? last.input : text
-  const sourceId = cycling ? last.sourceId : detectSource(input, layouts, activeId)
-  const order = cycling ? cycleOrder : targetOrder(sourceId, ids, remembered[sourceId])
+  const detectedId = detectSource(input, layouts, activeId)
+  const sourceId = cycling ? last.sourceId : detectSource(input, layouts, activeId, aliases)
+  const order = cycling ? cycleOrder : targetOrder(sourceId, ids, remembered[sourceId], recent)
+  const targets = order.map((id) => ({ id, map: mapOf(id) }))
+  const changing = targets.filter((t) => convert(input, mapOf(sourceId), t.map) !== input).length
+  const needsPicker = !cycling && !ids.includes(remembered[sourceId]) && changing >= 2
 
-  const pick = pickTarget(
-    input,
-    mapOf(sourceId),
-    order.map((id) => ({ id, map: mapOf(id) })),
-    cycling ? last.targetId : undefined,
-  )
-  return { input, sourceId, order, pick }
+  const pick = pickTarget(input, mapOf(sourceId), targets, cycling ? last.targetId : undefined)
+  return { input, detectedId, sourceId, order, pick, needsPicker }
 }

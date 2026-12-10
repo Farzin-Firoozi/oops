@@ -10,7 +10,7 @@ Each phase works on its own and ends with one commit pushed to `main`.
 - Swift helper (`assets/layout-helper.swift`, compiled on first run) that lists, reads and switches keyboard layouts.
 - Two-layout conversion, copy to clipboard, switch the input source.
 
-## Phase 1: rename and run it for real
+## Phase 1: rename and run it for real (done)
 
 - Rename the manifest to Oops (`name: oops`, title "Oops") and the command to "Fix It".
 - Run in Raycast and fix what breaks: helper compile on first run, reading the selection in different apps, switching the input source.

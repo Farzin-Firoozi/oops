@@ -45,7 +45,7 @@ export default async function Command(props: LaunchProps<{ arguments: Arguments 
   } catch (error) {
     await showToast({
       style: Toast.Style.Failure,
-      title: 'Layout Fixer failed',
+      title: 'Oops failed',
       message: error instanceof Error ? error.message : String(error),
     })
   }

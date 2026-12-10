@@ -1,0 +1,67 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "layout-fixer",
+  "title": "Layout Fixer",
+  "description": "Convert text typed in the wrong keyboard layout (e.g. sghl → سلام), copy it and switch the keyboard to the right layout.",
+  "icon": "extension-icon.png",
+  "author": "farzin",
+  "license": "MIT",
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "Productivity"
+  ],
+  "commands": [
+    {
+      "name": "fix-layout",
+      "title": "Fix Keyboard Layout",
+      "subtitle": "Layout Fixer",
+      "description": "Convert selected text (or clipboard) to the other layout, copy it and switch the keyboard.",
+      "mode": "no-view",
+      "arguments": [
+        {
+          "name": "text",
+          "type": "text",
+          "placeholder": "Text (optional)",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "preferences": [
+    {
+      "name": "layoutA",
+      "title": "First Layout ID",
+      "description": "Input source ID, e.g. com.apple.keylayout.ABC",
+      "type": "textfield",
+      "required": true,
+      "default": "com.apple.keylayout.ABC"
+    },
+    {
+      "name": "layoutB",
+      "title": "Second Layout ID",
+      "description": "Input source ID, e.g. com.apple.keylayout.Persian-ISIRI2901",
+      "type": "textfield",
+      "required": true,
+      "default": "com.apple.keylayout.Persian-ISIRI2901"
+    }
+  ],
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "fix-lint": "ray lint --fix"
+  },
+  "dependencies": {
+    "@raycast/api": "^2.16.1"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3"
+  }
+}

@@ -16,23 +16,41 @@ Each phase works on its own and ends with one commit pushed to `main`.
 - Run in Raycast and fix what breaks: helper compile on first run, reading the selection in different apps, switching the input source.
 - **Done when** `sghl ucdcl` → `سلام عزیزم` is copied and the keyboard switches to Persian, and the reverse works.
 
-## Phase 2: any number of layouts, picked automatically
+## Phase 2: any number of layouts, picked automatically (done)
 
-- Detect the source among all enabled layouts.
-- Target: the other layout when exactly 2 are enabled, otherwise the last-used target for that source (LocalStorage).
-- Remove the two layout-ID preferences; add an "Excluded layouts" preference.
+- Detect the source among all enabled layouts: a layout scores first by how many of the text's characters it can
+  type at all, then by characters only it can type (Persian ی/ک versus Arabic). Ties go to the active layout.
+- Choosing the target with 3 or more layouts:
+  - **Remember last target**: the target last used for each source layout is stored (LocalStorage) and tried first.
+    With exactly 2 layouts this is simply "the other one".
+  - **Press again to cycle**: running Fix It again within 10 seconds on the same text (still selected, or the
+    previous result on the clipboard) moves on to the next layout, wrapping around.
+  - **Picker the first time**: when a source has no remembered target yet, open "Fix It As…" (Phase 3). Until
+    then, the first layout in system order is used and cycling corrects it.
+- Remove the two layout-ID preferences; add an "Excluded layouts" preference (names or IDs, comma-separated).
 - **Dynamic subtitle**: after each run, Fix It calls `updateCommandMetadata({ subtitle })` so the root search shows
   the last conversion and direction, e.g. `sghl → سلام · ABC → Persian`. No background interval for now.
-- Unit tests for detection and conversion with `node --test`.
-- Edge cases: Persian half-space (ZWNJ), punctuation, mixed text, a remembered layout that has since been disabled.
-- Open decision: digits (`123` → `۱۲۳`?). Recommendation: keep digits as typed.
-- **Done when** tests and lint pass, the subtitle updates after a run, and it still works in Raycast with 2 layouts.
+- Digits stay as typed (decided): `123` is never turned into `۱۲۳`, and digits do not count towards detection.
+- Keys that type several code points (Hebrew Shift+A types `שׁ`, Arabic lam-alef `لا`, Lao, Indic layouts) convert as one unit. Known limit: `gh` typed on Arabic PC reads back as `b`, because B types the same `لا`.
+- Edge cases: Persian half-space (ZWNJ) maps back to Shift+B (a capital B), punctuation, mixed text, a remembered layout that has
+  since been disabled.
+- **Tests for every language** (`npm test`, `node --test`):
+  - `npm run fixtures` dumps the real key map of every keyboard layout installed on macOS (262) into
+    `test/fixtures/layouts/`; re-run it after a macOS update.
+  - Real words per language, both directions plus detection: Persian, Arabic, Russian, Ukrainian, Bulgarian,
+    Hebrew, Greek.
+  - Every installed layout: each key whose character is unambiguous round-trips ABC → layout → ABC.
+  - Every non-Latin layout: detection tells it apart from ABC.
+  - Known limits, by design: layouts with the same character on two keys (Hebrew ו, Arabic PC ذ) cannot convert
+    back unambiguously; mostly-Latin layouts (Dvorak, Cherokee QWERTY) cannot be told apart from ABC by text alone.
+- **Done when** tests, typecheck and lint pass, the subtitle updates after a run, and it still works in Raycast
+  with 2 layouts.
 
 ## Phase 3: "Fix It As…" picker
 
 - List command: one row per enabled layout with the converted text as a live preview, recent targets first.
 - Enter: copy, switch, remember as the target for this source. ⌘C: copy only.
-- Fix It opens the picker when it does not know the target yet.
+- Fix It opens the picker when it does not know the target yet (3+ layouts, no remembered target for the source).
 - **Done when** a target picked in the list is used by Fix It next time.
 
 ## Phase 4: polish

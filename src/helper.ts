@@ -4,7 +4,8 @@ import { join } from 'node:path'
 
 import { environment } from '@raycast/api'
 
-export type KeyMap = Record<string, [string, string]>
+import type { KeyMap } from './convert'
+
 export type Layout = { id: string; name: string }
 
 const source = join(environment.assetsPath, 'layout-helper.swift')

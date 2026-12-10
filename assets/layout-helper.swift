@@ -1,15 +1,16 @@
 // Tiny helper for the Raycast extension: lists, reads and switches keyboard input sources.
 // Usage:
-//   layout-helper list            -> JSON [{id, name}] of enabled keyboard layouts
+//   layout-helper list            -> JSON [{id, name}] of enabled, selectable keyboard layouts
 //   layout-helper current         -> id of the active layout
 //   layout-helper select <id>     -> activate a layout
+//   layout-helper list-installed  -> JSON [{id, name}] of every installed keyboard layout
 //   layout-helper map <id>        -> JSON {"<keycode>": [plain, shifted]} for a layout
 import Carbon
 import Foundation
 
-func enabledLayouts() -> [TISInputSource] {
+func enabledLayouts(installed: Bool = false) -> [TISInputSource] {
   let filter = [kTISPropertyInputSourceType as String: kTISTypeKeyboardLayout as String] as CFDictionary
-  guard let list = TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource] else { return [] }
+  guard let list = TISCreateInputSourceList(filter, installed)?.takeRetainedValue() as? [TISInputSource] else { return [] }
   return list
 }
 
@@ -18,8 +19,14 @@ func prop(_ src: TISInputSource, _ key: CFString) -> String {
   return Unmanaged<CFString>.fromOpaque(raw).takeUnretainedValue() as String
 }
 
-func find(_ id: String) -> TISInputSource? {
-  enabledLayouts().first { prop($0, kTISPropertyInputSourceID) == id }
+// Layouts an input method enables for its own use cannot be switched to.
+func selectable(_ src: TISInputSource) -> Bool {
+  guard let raw = TISGetInputSourceProperty(src, kTISPropertyInputSourceIsSelectCapable) else { return false }
+  return CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(raw).takeUnretainedValue())
+}
+
+func find(_ id: String, installed: Bool = false) -> TISInputSource? {
+  enabledLayouts(installed: installed).first { prop($0, kTISPropertyInputSourceID) == id }
 }
 
 func printJSON(_ value: Any) {
@@ -34,7 +41,7 @@ func fail(_ msg: String) -> Never {
 
 func translate(_ layout: UnsafePointer<UCKeyboardLayout>, _ code: UInt16, shift: Bool) -> String {
   var dead: UInt32 = 0
-  var chars = [UniChar](repeating: 0, count: 4)
+  var chars = [UniChar](repeating: 0, count: 32)
   var len = 0
   let mods: UInt32 = shift ? UInt32(shiftKey >> 8) & 0xFF : 0
   let status = UCKeyTranslate(layout, code, UInt16(kUCKeyActionDown), mods, UInt32(LMGetKbdType()),
@@ -44,8 +51,9 @@ func translate(_ layout: UnsafePointer<UCKeyboardLayout>, _ code: UInt16, shift:
 
 let args = CommandLine.arguments
 switch args.count > 1 ? args[1] : "" {
-case "list":
-  printJSON(enabledLayouts().map { ["id": prop($0, kTISPropertyInputSourceID), "name": prop($0, kTISPropertyLocalizedName)] })
+case "list", "list-installed":
+  let installed = args[1] == "list-installed"
+  printJSON(enabledLayouts(installed: installed).filter { installed || selectable($0) }.map { ["id": prop($0, kTISPropertyInputSourceID), "name": prop($0, kTISPropertyLocalizedName)] })
 case "current":
   let src = TISCopyCurrentKeyboardLayoutInputSource().takeRetainedValue()
   print(prop(src, kTISPropertyInputSourceID))
@@ -53,7 +61,7 @@ case "select":
   guard args.count > 2, let src = find(args[2]) else { fail("unknown layout") }
   if TISSelectInputSource(src) != noErr { fail("could not select layout") }
 case "map":
-  guard args.count > 2, let src = find(args[2]),
+  guard args.count > 2, let src = find(args[2], installed: true),
         let raw = TISGetInputSourceProperty(src, kTISPropertyUnicodeKeyLayoutData) else { fail("unknown layout") }
   let data = Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue() as Data
   var out: [String: [String]] = [:]
@@ -67,5 +75,5 @@ case "map":
   }
   printJSON(out)
 default:
-  fail("usage: layout-helper list|current|select <id>|map <id>")
+  fail("usage: layout-helper list|list-installed|current|select <id>|map <id>")
 }

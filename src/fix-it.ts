@@ -1,9 +1,19 @@
-import { Clipboard, getPreferenceValues, getSelectedText, LaunchProps, showHUD, showToast, Toast } from '@raycast/api'
+import {
+  Clipboard,
+  getPreferenceValues,
+  getSelectedText,
+  LaunchProps,
+  showHUD,
+  showToast,
+  Toast,
+  updateCommandMetadata,
+} from '@raycast/api'
 
-import { convert, detectSource } from './convert'
-import { keyMap, listLayouts, selectLayout } from './helper'
+import { type LayoutMaps, planRun } from './convert'
+import { currentLayout, keyMap, Layout, listLayouts, selectLayout } from './helper'
+import { loadLastRun, loadTargets, rememberTarget, saveLastRun } from './state'
 
-type Preferences = { layoutA: string; layoutB: string }
+type Preferences = { excluded?: string }
 type Arguments = { text?: string }
 
 async function readInput(argText?: string): Promise<string> {
@@ -12,19 +22,33 @@ async function readInput(argText?: string): Promise<string> {
     const selected = await getSelectedText()
     if (selected.trim()) return selected
   } catch {
-    // Nothing selected in the frontmost app: fall back to the clipboard.
+    // Nothing selected in the frontmost app: use the clipboard instead.
   }
   return (await Clipboard.readText()) ?? ''
 }
 
+/** Enabled layouts minus the ones excluded in preferences (matched by id or name, case-insensitive). */
+function usableLayouts(excluded = ''): Layout[] {
+  const skip = excluded
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+  return listLayouts().filter((l) => !skip.includes(l.id.toLowerCase()) && !skip.includes(l.name.toLowerCase()))
+}
+
+// Counts code points, so an emoji is never cut in half.
+const short = (s: string) => {
+  const chars = Array.from(s)
+  return chars.length > 20 ? `${chars.slice(0, 20).join('')}…` : s
+}
+
 export default async function Command(props: LaunchProps<{ arguments: Arguments }>) {
-  const { layoutA, layoutB } = getPreferenceValues<Preferences>()
+  const { excluded } = getPreferenceValues<Preferences>()
 
   try {
-    const enabled = listLayouts().map((l) => l.id)
-    const missing = [layoutA, layoutB].filter((id) => !enabled.includes(id))
-    if (missing.length) {
-      throw new Error(`Layout not enabled: ${missing.join(', ')}. Enabled: ${enabled.join(', ')}`)
+    const layouts = usableLayouts(excluded)
+    if (layouts.length < 2) {
+      throw new Error('Enable at least two keyboard layouts (System Settings → Keyboard → Input Sources).')
     }
 
     const text = await readInput(props.arguments.text)
@@ -33,15 +57,30 @@ export default async function Command(props: LaunchProps<{ arguments: Arguments 
       return
     }
 
-    const mapA = keyMap(layoutA)
-    const mapB = keyMap(layoutB)
-    const fromA = detectSource(text, mapA, mapB) === 'a'
-    const result = fromA ? convert(text, mapA, mapB) : convert(text, mapB, mapA)
-    const target = fromA ? layoutB : layoutA
+    const maps: LayoutMaps[] = layouts.map((l) => ({ id: l.id, map: keyMap(l.id) }))
+    const { input, sourceId, order, pick } = planRun({
+      text,
+      layouts: maps,
+      activeId: currentLayout(),
+      remembered: await loadTargets(),
+      last: await loadLastRun(),
+      now: Date.now(),
+    })
+    if (!pick) {
+      await showHUD('Nothing to convert in this text')
+      return
+    }
 
-    await Clipboard.copy(result)
-    selectLayout(target)
-    await showHUD(`Copied “${result}”, switched keyboard`)
+    await Clipboard.copy(pick.result)
+    selectLayout(pick.id)
+    await rememberTarget(sourceId, pick.id)
+    await saveLastRun({ input, output: pick.result, sourceId, targetId: pick.id, order, at: Date.now() })
+
+    const nameOf = (id: string) => layouts.find((l) => l.id === id)!.name
+    await updateCommandMetadata({
+      subtitle: `${short(input)} → ${short(pick.result)} · ${nameOf(sourceId)} → ${nameOf(pick.id)}`,
+    })
+    await showHUD(`Copied “${short(pick.result)}” · ${nameOf(pick.id)}`)
   } catch (error) {
     await showToast({
       style: Toast.Style.Failure,

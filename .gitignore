@@ -2,3 +2,5 @@ node_modules
 raycast-env.d.ts
 dist
 .DS_Store
+
+.omc

@@ -31,27 +31,22 @@
   ],
   "preferences": [
     {
-      "name": "layoutA",
-      "title": "First Layout ID",
-      "description": "Input source ID, e.g. com.apple.keylayout.ABC",
+      "name": "excluded",
+      "title": "Excluded Layouts",
+      "description": "Comma-separated layout names or IDs Oops should never convert to or from, e.g. Emoji, com.apple.keylayout.Dvorak",
       "type": "textfield",
-      "required": true,
-      "default": "com.apple.keylayout.ABC"
-    },
-    {
-      "name": "layoutB",
-      "title": "Second Layout ID",
-      "description": "Input source ID, e.g. com.apple.keylayout.Persian-ISIRI2901",
-      "type": "textfield",
-      "required": true,
-      "default": "com.apple.keylayout.Persian-ISIRI2901"
+      "required": false,
+      "default": ""
     }
   ],
   "scripts": {
     "build": "ray build",
     "dev": "ray develop",
     "lint": "ray lint",
-    "fix-lint": "ray lint --fix"
+    "fix-lint": "ray lint --fix",
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/*.test.ts",
+    "fixtures": "scripts/dump-fixtures.sh",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@raycast/api": "^2.16.1"

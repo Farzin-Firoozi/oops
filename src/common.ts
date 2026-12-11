@@ -22,15 +22,16 @@ export async function readInput(argText?: string): Promise<string> {
 }
 
 /** The keyboard layouts enabled in macOS; at least two are needed to convert between. */
-export function usableLayouts(): Layout[] {
-  const layouts = listLayouts()
+export async function usableLayouts(): Promise<Layout[]> {
+  const layouts = await listLayouts()
   if (layouts.length < 2) {
     throw new Error('Enable at least two keyboard layouts (System Settings → Keyboard → Input Sources).')
   }
   return layouts
 }
 
-export const keyMaps = (layouts: Layout[]): LayoutMaps[] => layouts.map((l) => ({ id: l.id, map: keyMap(l.id) }))
+export const keyMaps = (layouts: Layout[]): Promise<LayoutMaps[]> =>
+  Promise.all(layouts.map(async (l) => ({ id: l.id, map: await keyMap(l.id) })))
 
 // Counts code points, so an emoji is never cut in half.
 export function short(s: string, max = 20): string {
@@ -49,7 +50,7 @@ export async function applyConversion(run: {
   order: string[]
 }): Promise<void> {
   await Clipboard.copy(run.result)
-  selectLayout(run.targetId)
+  await selectLayout(run.targetId)
   if (run.detectedId) await setAlias(run.detectedId, run.sourceId)
   await rememberTarget(run.sourceId, run.targetId)
   await pushRecent(run.targetId)

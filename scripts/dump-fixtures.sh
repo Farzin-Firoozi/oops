@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 bin="$(mktemp -d)/layout-helper"
-swiftc -O assets/layout-helper.swift -o "$bin"
+swiftc -O scripts/layout-helper.swift -o "$bin"
 out=test/fixtures/layouts
 rm -rf "$out" && mkdir -p "$out"
 "$bin" list-installed | node -e '

@@ -13,15 +13,8 @@ Every one of them is covered by the tests.
 
 ## 🚀 Setup
 
-Requirements: macOS, [Raycast](https://raycast.com), Node.js, and Xcode Command Line Tools
-(`xcode-select --install`). The extension compiles a small Swift helper on first run, which takes a few seconds.
-
-```sh
-npm install
-npm run dev
-```
-
-`npm run dev` loads the extension into Raycast. It stays installed after you stop the dev server.
+Install **Oops** from the [Raycast Store](https://www.raycast.com/store), then give it a hotkey. You need at least
+two keyboard layouts enabled in System Settings → Keyboard → Input Sources.
 
 ### ⌨️ Assign a hotkey
 
@@ -59,6 +52,8 @@ Opens the Oops page in Raycast Settings, where you can give **Fix It** (or **Fix
 
 ### 🎯 Fix It as
 
+![Fix It as: previews of the text in each layout](media/fix-it-as.png)
+
 Lists every layout with a preview of the text converted into it. Last used and recent layouts come first, and the
 search box filters by layout name.
 
@@ -73,9 +68,8 @@ Ukrainian share most letters), Fix It picks the one you chose. Text that only on
 
 ## 🔧 How it works
 
-- `assets/layout-helper.swift` uses macOS Text Input Sources to list the enabled layouts, read what each key types
-  (plain and with Shift), and switch layouts. It is compiled into Raycast's support folder on first use and again
-  whenever the source changes.
+- `swift/Sources/OopsKeyboard.swift` uses macOS Text Input Sources to list the enabled layouts, read what each key
+  types (plain and with Shift), and switch layouts. Raycast compiles it with the extension.
 - `src/convert.ts` holds the logic, free of Raycast APIs so it can be tested:
   - Detection: a layout scores by how many of the text's characters it can type, then by how many only it can type;
     ties go to the active layout.
@@ -98,11 +92,15 @@ Rules worth knowing:
 
 ## 🧪 Development
 
+Building from source needs Node.js and Xcode (Raycast compiles the Swift package).
+
 ```sh
+npm install
+npm run dev        # load into Raycast and rebuild on changes; the extension stays installed afterwards
 npm test           # 370+ tests, including all 262 keyboard layouts that ship with macOS
 npm run typecheck
 npm run lint
-npm run build
+npm run build      # production build, also updates the installed extension
 npm run fixtures   # re-dump the key maps in test/fixtures/layouts after a macOS update
 ```
 

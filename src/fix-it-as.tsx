@@ -11,13 +11,13 @@ import { loadAliases, loadRecent, loadTargets } from './state'
 const FOCUS_DELAY_MS = 150
 
 async function load(argText?: string, context?: PickerContext) {
-  const layouts = usableLayouts()
+  const layouts = await usableLayouts()
   const text = await readInput(argText)
-  const maps = keyMaps(layouts)
+  const maps = await keyMaps(layouts)
   const ids = layouts.map((l) => l.id)
   const known = (id?: string) => (id && ids.includes(id) ? id : undefined)
   // Opened by Fix It: use what it detected (with Raycast in front, the active layout is not the user's).
-  const activeId = currentLayout()
+  const activeId = await currentLayout()
   return {
     text,
     layouts,

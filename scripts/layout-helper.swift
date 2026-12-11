@@ -1,4 +1,4 @@
-// Tiny helper for the Raycast extension: lists, reads and switches keyboard input sources.
+// Dev-only CLI used by scripts/dump-fixtures.sh to dump key maps for the tests. The extension itself uses swift/.
 // Usage:
 //   layout-helper list            -> JSON [{id, name}] of enabled, selectable keyboard layouts
 //   layout-helper current         -> id of the active layout

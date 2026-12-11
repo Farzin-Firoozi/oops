@@ -76,9 +76,20 @@ Each phase works on its own and ends with one commit pushed to `main`.
 - **Done when** the README matches the extension, Fix It Settings opens the settings page, and tests, typecheck,
   lint and build pass.
 
+## Phase 5: ready for the Raycast Store
+
+- Move the keyboard code to Raycast's Swift support: `swift/` package with `@raycast func`s, compiled by
+  `ray build` and imported as `swift:../swift`. Users no longer need Xcode Command Line Tools. The old CLI stays in
+  `scripts/` only to dump test fixtures.
+- Store files: `CHANGELOG.md`, categories and keywords, `ray build -e dist`, `npm run publish`.
+- README written for Store users (install, hotkey, commands, limits); development notes at the end.
+- Needed from the owner: Raycast username as `author`, a Raycast login (`npx ray login`), and screenshots in
+  `metadata/` (2000×1250 PNG, taken with Raycast's Window Capture).
+- **Done when** build, lint, typecheck and tests pass, Oops works in Raycast after the Swift move, and
+  `npm run publish` opens the Store pull request.
+
 ## Later
 
 - Conversion history.
 - Subtitle with a background `interval` showing the current layout live.
 - Menu-bar layout indicator.
-- Publishing to the Raycast Store (must explain how it differs from Retype).

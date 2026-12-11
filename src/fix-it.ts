@@ -7,7 +7,7 @@ import { loadAliases, loadLastRun, loadRecent, loadTargets } from './state'
 
 export default async function Command(props: LaunchProps<{ arguments: Arguments }>) {
   try {
-    const layouts = usableLayouts()
+    const layouts = await usableLayouts()
     const text = await readInput(props.arguments.text)
     if (!text.trim()) {
       await showHUD('Nothing to convert: select text or copy it first')
@@ -16,8 +16,8 @@ export default async function Command(props: LaunchProps<{ arguments: Arguments 
 
     const { input, detectedId, sourceId, order, pick, needsPicker } = planRun({
       text,
-      layouts: keyMaps(layouts),
-      activeId: currentLayout(),
+      layouts: await keyMaps(layouts),
+      activeId: await currentLayout(),
       remembered: await loadTargets(),
       recent: await loadRecent(),
       aliases: await loadAliases(),

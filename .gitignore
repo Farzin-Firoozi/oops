@@ -4,3 +4,8 @@ dist
 .DS_Store
 
 .omc
+# Raycast Swift build output
+assets/compiled_raycast_swift
+swift/.build
+swift/.swiftpm
+swift/.raycast-swift-build

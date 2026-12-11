@@ -58,11 +58,15 @@ case "current":
   let src = TISCopyCurrentKeyboardLayoutInputSource().takeRetainedValue()
   print(prop(src, kTISPropertyInputSourceID))
 case "select":
-  guard args.count > 2, let src = find(args[2]) else { fail("unknown layout") }
-  if TISSelectInputSource(src) != noErr { fail("could not select layout") }
+  guard args.count > 2, let src = find(args[2]) else {
+    fail("Keyboard layout \(args.count > 2 ? args[2] : "") is not enabled. Add it in System Settings → Keyboard → Input Sources.")
+  }
+  if TISSelectInputSource(src) != noErr { fail("macOS would not switch to the keyboard layout \(args[2]).") }
 case "map":
   guard args.count > 2, let src = find(args[2], installed: true),
-        let raw = TISGetInputSourceProperty(src, kTISPropertyUnicodeKeyLayoutData) else { fail("unknown layout") }
+        let raw = TISGetInputSourceProperty(src, kTISPropertyUnicodeKeyLayoutData) else {
+    fail("Could not read the keys of keyboard layout \(args.count > 2 ? args[2] : "").")
+  }
   let data = Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue() as Data
   var out: [String: [String]] = [:]
   data.withUnsafeBytes { buf in

@@ -25,7 +25,7 @@ export default async function Command(props: LaunchProps<{ arguments: Arguments 
       now: Date.now(),
     })
     if (!pick) {
-      await showHUD('Nothing to convert in this text')
+      await showHUD('Nothing to convert: no other layout changes this text')
       return
     }
     // First time from this layout and more than one layout fits: show every option instead of guessing.

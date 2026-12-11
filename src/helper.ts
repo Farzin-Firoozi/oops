@@ -25,8 +25,16 @@ function helperPath(): string {
   return binary
 }
 
+// Surfaces the helper's own message (written for people) instead of Node's "Command failed: …" dump.
 function run(...args: string[]): string {
-  return execFileSync(helperPath(), args, { encoding: 'utf8' }).trim()
+  const bin = helperPath() // outside the try: its compile error already says what to do
+  try {
+    return execFileSync(bin, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  } catch (error) {
+    const stderr = String((error as { stderr?: unknown }).stderr ?? '').trim()
+    const reason = error instanceof Error ? error.message : String(error)
+    throw new Error(stderr || `The keyboard layout helper failed: ${reason}`, { cause: error })
+  }
 }
 
 export const listLayouts = (): Layout[] => JSON.parse(run('list'))

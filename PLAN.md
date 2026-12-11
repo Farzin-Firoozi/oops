@@ -63,9 +63,18 @@ Each phase works on its own and ends with one commit pushed to `main`.
   its own subtitle).
 - **Done when** a target picked in the list is used by Fix It next time.
 
-## Phase 4: polish
+## Phase 4: polish (done)
 
-- Hotkey setup, clear error messages, short README.
+- **Fix It Settings** command: Raycast does not let extensions assign hotkeys, so it opens the Oops page in Raycast
+  Settings (`openExtensionPreferences`) and a HUD says which field to click.
+- Clear error messages: the Swift helper writes messages meant for people (layout not enabled, macOS refused to
+  switch, keys unreadable) and `src/helper.ts` shows them instead of Node's "Command failed" output.
+- Remove the Excluded Layouts preference: Oops uses every keyboard layout enabled in macOS, so there is nothing to
+  configure beyond the hotkey.
+- README: setup, hotkey, commands, how it works, known limits, development.
+- Logo: `media/logo.svg` in the README, rendered to the 512×512 `assets/extension-icon.png` for Raycast.
+- **Done when** the README matches the extension, Fix It Settings opens the settings page, and tests, typecheck,
+  lint and build pass.
 
 ## Later
 

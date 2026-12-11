@@ -1,5 +1,5 @@
 // Raycast-side pieces shared by Fix It and Fix It As….
-import { Clipboard, getPreferenceValues, getSelectedText } from '@raycast/api'
+import { Clipboard, getSelectedText } from '@raycast/api'
 
 import type { LayoutMaps } from './convert'
 import { keyMap, type Layout, listLayouts, selectLayout } from './helper'
@@ -8,7 +8,6 @@ import { pushRecent, rememberTarget, saveLastRun, setAlias } from './state'
 export type Arguments = { text?: string }
 /** Passed from Fix It to Fix It as, so the picker starts from the same source. */
 export type PickerContext = { detectedId?: string; sourceId?: string }
-type Preferences = { excluded?: string }
 
 /** The text to convert: the command's Text argument, else the selected text, else the clipboard. */
 export async function readInput(argText?: string): Promise<string> {
@@ -22,16 +21,9 @@ export async function readInput(argText?: string): Promise<string> {
   return (await Clipboard.readText()) ?? ''
 }
 
-/** Enabled layouts minus the ones excluded in preferences (matched by id or name, case-insensitive). */
+/** The keyboard layouts enabled in macOS; at least two are needed to convert between. */
 export function usableLayouts(): Layout[] {
-  const { excluded = '' } = getPreferenceValues<Preferences>()
-  const skip = excluded
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean)
-  const layouts = listLayouts().filter(
-    (l) => !skip.includes(l.id.toLowerCase()) && !skip.includes(l.name.toLowerCase()),
-  )
+  const layouts = listLayouts()
   if (layouts.length < 2) {
     throw new Error('Enable at least two keyboard layouts (System Settings → Keyboard → Input Sources).')
   }
